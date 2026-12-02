@@ -376,13 +376,13 @@ export function loadFarsi(params: LoadFarsiParams): Promise<void> {
           } else {
             pluginPromise = Promise.resolve(defaultExport as RtlTextPlugin);
           }
-        } else if (typeof rtlTextPluginModule === "function") {
-          pluginPromise = rtlTextPluginModule().then(
-            (plugin) => plugin as RtlTextPlugin
-          );
+        } else if (typeof (rtlTextPluginModule as unknown) === "function") {
+          pluginPromise = (
+            rtlTextPluginModule as unknown as () => Promise<RtlTextPlugin>
+          )().then((plugin) => plugin);
         } else {
           pluginPromise = Promise.resolve(
-            rtlTextPluginModule as RtlTextPlugin
+            rtlTextPluginModule as unknown as RtlTextPlugin
           );
         }
 

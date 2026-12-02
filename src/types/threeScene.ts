@@ -69,7 +69,7 @@ export interface TextGeometryConfig {
 
 export type ShaderUniformMap = Record<string, THREE.IUniform>;
 
-export interface SpiralMaterialUniforms extends ShaderUniformMap {
+export interface SpiralMaterialUniforms {
   uScrollFade?: THREE.IUniform<number>;
   uGradientStartFromTop?: THREE.IUniform<number>;
   uGradientStrength?: THREE.IUniform<number>;

@@ -19,20 +19,12 @@ import { createSpiralBackground } from "./SpiralBackground";
 import { createPortalEllipse } from "./createPortalEllipse";
 import { projectObjectToScreenUv } from "./portalMath";
 import {
-  wrapTextToFitWidth,
-  createJustifiedTextGeometry,
-} from "../utils/textWrapping";
-import { calculateTextBounds } from "../utils/textGeometryHelpers";
-import {
-  portalFromIntersected,
-  pointerInsidePortal,
-  getPointerFromEvent,
   togglePortal,
+  getOffScreenPositions,
 } from "./portalMath";
-import {
-  updateSizing,
-  UpdateSizingParams,
-} from "../utils/sizingCalculations";
+import { createSceneEnvironment } from "../utils/sceneEnvironment";
+import { attachPortalInteractions } from "../utils/portalInteractions";
+import { setupSceneResize } from "../utils/sceneResize";
 import { createScrollTrigger } from "../hooks/useScrollAnimations";
 import { loadWavyTexts, loadEnglish, loadFarsi } from "../utils/textLoaders";
 import { createAnimationLoop } from "../utils/animationLoop";
@@ -73,6 +65,7 @@ type DoorSceneSetupParams = {
   createTextMaterialHelper: CreateTextMaterialHelper;
   farsifyText: (text: string, rtlPlugin: RtlTextPlugin | null) => Promise<string>;
   onPortalTransition?: (url: string) => void;
+  onSceneReady?: () => void;
 };
 
 export function useDoorSceneSetup({
@@ -98,6 +91,7 @@ export function useDoorSceneSetup({
   createTextMaterialHelper,
   farsifyText,
   onPortalTransition,
+  onSceneReady,
 }: DoorSceneSetupParams) {
   const squareBaselineRef = useRef<{
     portalWidthCss: number;
@@ -120,26 +114,9 @@ export function useDoorSceneSetup({
     const mount = mountRef.current;
     if (!mount) return;
 
-    const scene = new THREE.Scene();
-    const sceneRoot = new THREE.Group();
-    sceneRoot.position.y = sceneOffsetY;
-    scene.add(sceneRoot);
-    const width = mount.clientWidth || window.innerWidth;
-    const height = mount.clientHeight || window.innerHeight;
-
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-    camera.position.set(0, 0, 4.8);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x000000, 0);
-    mount.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.85));
-    const dir = new THREE.DirectionalLight(0xffffff, 0.6);
-    dir.position.set(5, 10, 7);
-    scene.add(dir);
+    const { scene, sceneRoot, camera, renderer, width, height } =
+      createSceneEnvironment(mount, sceneOffsetY);
+    onSceneReady?.();
 
     let archController: ReturnType<typeof createArchDoorCanvas> | null = null;
     let archTexture: THREE.CanvasTexture | null = null;
@@ -414,200 +391,51 @@ export function useDoorSceneSetup({
       return clickX >= minX && clickX <= maxX && clickY >= minY && clickY <= maxY;
     };
 
-    function onPointerMove(event: PointerEvent) {
-      const pointer = getPointerFromEvent(event, renderer);
-      
-      // Check wavy text hover using bounding box
-      for (let i = 0; i < wavyTexts.length; i++) {
-        const textMesh = wavyTexts[i];
-        if (!textMesh.userData.isClickable) continue;
-        
-        if (isPointInMeshBounds(event.clientX, event.clientY, textMesh)) {
-          renderer.domElement.style.cursor = "pointer";
-          return;
-        }
-      }
-      
-      const raycaster = new THREE.Raycaster();
-      raycaster.setFromCamera(pointer, camera);
-      const intersects = raycaster.intersectObjects(
-        [leftPortal.mesh, rightPortal.mesh],
-        false
-      );
+    const { triggerResize: updateSizingWrapper, cleanup: cleanupResize } =
+      setupSceneResize(() => ({
+      mount,
+      renderer,
+      camera,
+      leftPortal,
+      rightPortal,
+      leftPortalGroup,
+      rightPortalGroup,
+      tmpBaseHole,
+      tmpInnerHole,
+      tmpRingHole,
+      portalInnerScale,
+      portalRingScale,
+      portalBrushOuterScalar,
+      portalGroupScale,
+      computeBrushWidth,
+      squareBaselineRef,
+      textScaleBaselineRef,
+      lastViewportRef,
+      layoutCategoryRef,
+      spiralHoleRadiusRef,
+      wavyTexts,
+      columnTexts,
+      columnTextFont,
+      baseTextSize,
+      baseTextPositions,
+      leftColumnText,
+      rightColumnText,
+      textGroupRef,
+      spiral,
+      tmpVec3,
+    }));
 
-      if (intersects.length > 0) {
-        const intersectedObj = intersects[0].object;
-        const which =
-          intersectedObj === leftPortal.mesh
-            ? "left"
-            : intersectedObj === rightPortal.mesh
-            ? "right"
-            : null;
-        if (which) {
-          const portal = which === "left" ? leftPortal : rightPortal;
-          projectObjectToScreenUv(
-            portal.mesh,
-            camera,
-            portal.uniforms.uCenter.value as THREE.Vector2,
-            tmpVec3
-          );
-          if (pointerInsidePortal(portal, pointer)) {
-            renderer.domElement.style.cursor = "pointer";
-            return;
-          }
-        }
-      }
-      renderer.domElement.style.cursor = "default";
-    }
-
-    function onPointerDown(event: PointerEvent) {
-      const pointer = getPointerFromEvent(event, renderer);
-
-      // Check wavy text clicks using bounding box (allows clicking inside letters)
-      // This method checks if click is within the text's bounding box in screen space
-      // Works even for letters with holes like "O", "A", "B", etc.
-      const rect = renderer.domElement.getBoundingClientRect();
-      const clickPoint = new THREE.Vector2(event.clientX, event.clientY);
-
-      for (let i = 0; i < wavyTexts.length; i++) {
-        const textMesh = wavyTexts[i];
-        if (!textMesh.userData.isClickable || !textMesh.userData.onClick)
-          continue;
-
-        // Compute bounding box in world space
-        if (!textMesh.geometry.boundingBox) {
-          textMesh.geometry.computeBoundingBox();
-        }
-        const bbox = textMesh.geometry.boundingBox!.clone();
-
-        // Transform bounding box to world space
-        bbox.applyMatrix4(textMesh.matrixWorld);
-
-        // Project bounding box corners to screen space
-        const corners = [
-          new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z),
-          new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.min.z),
-          new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.min.z),
-          new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.min.z),
-          new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.max.z),
-          new THREE.Vector3(bbox.max.x, bbox.min.y, bbox.max.z),
-          new THREE.Vector3(bbox.min.x, bbox.max.y, bbox.max.z),
-          new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z),
-        ];
-
-        // Project all corners to screen space
-        const screenCorners = corners.map((corner) => {
-          const vector = corner.clone();
-          vector.project(camera);
-          return new THREE.Vector2(
-            ((vector.x + 1) / 2) * rect.width + rect.left,
-            ((1 - vector.y) / 2) * rect.height + rect.top
-          );
-        });
-
-        // Find min/max in screen space
-        let minX = Infinity,
-          maxX = -Infinity,
-          minY = Infinity,
-          maxY = -Infinity;
-        screenCorners.forEach((corner) => {
-          minX = Math.min(minX, corner.x);
-          maxX = Math.max(maxX, corner.x);
-          minY = Math.min(minY, corner.y);
-          maxY = Math.max(maxY, corner.y);
-        });
-
-        // Add padding for easier clicking (10% on each side)
-        const paddingX = (maxX - minX) * 0.1;
-        const paddingY = (maxY - minY) * 0.1;
-        minX -= paddingX;
-        maxX += paddingX;
-        minY -= paddingY;
-        maxY += paddingY;
-
-        // Check if click is within bounding box
-        if (
-          clickPoint.x >= minX &&
-          clickPoint.x <= maxX &&
-          clickPoint.y >= minY &&
-          clickPoint.y <= maxY
-        ) {
-          textMesh.userData.onClick();
-          return;
-        }
-      }
-
-      const raycaster = new THREE.Raycaster();
-      raycaster.setFromCamera(pointer, camera);
-
-      const intersects = raycaster.intersectObjects(
-        [leftPortal.mesh, rightPortal.mesh],
-        false
-      );
-      if (!intersects.length) return;
-      const which = portalFromIntersected(
-        intersects[0].object,
-        leftPortal,
-        rightPortal
-      );
-      if (!which) return;
-
-      const portal = which === "left" ? leftPortal : rightPortal;
-      projectObjectToScreenUv(
-        portal.mesh,
-        camera,
-        portal.uniforms.uCenter.value as THREE.Vector2,
-        tmpVec3
-      );
-      if (!pointerInsidePortal(portal, pointer)) return;
-
-      if (which === "left") {
-        toggleLeft();
-      }
-      if (which === "right") {
-        toggleRight();
-      }
-    }
-
-    const updateSizingWrapper = () => {
-      updateSizing({
-        mount,
-        renderer,
-        camera,
-        leftPortal,
-        rightPortal,
-        leftPortalGroup,
-        rightPortalGroup,
-        tmpBaseHole,
-        tmpInnerHole,
-        tmpRingHole,
-        portalInnerScale,
-        portalRingScale,
-        portalBrushOuterScalar,
-        portalGroupScale,
-        computeBrushWidth,
-        squareBaselineRef,
-        textScaleBaselineRef,
-        lastViewportRef,
-        layoutCategoryRef,
-        spiralHoleRadiusRef,
-        wavyTexts,
-        columnTexts,
-        columnTextFont,
-        baseTextSize,
-        baseTextPositions,
-        leftColumnText,
-        rightColumnText,
-        textGroupRef,
-        spiral,
-        tmpVec3,
-      });
-    };
-    updateSizingWrapper();
-    window.addEventListener("resize", updateSizingWrapper);
-
-    renderer.domElement.addEventListener("pointermove", onPointerMove);
-    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    const cleanupInteractions = attachPortalInteractions({
+      renderer,
+      camera,
+      leftPortal,
+      rightPortal,
+      wavyTexts,
+      tmpVec3,
+      isPointInMeshBounds,
+      toggleLeft,
+      toggleRight,
+    });
 
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -750,9 +578,8 @@ export function useDoorSceneSetup({
 
     return () => {
       cancelAnimationFrame(rafId);
-      renderer.domElement.removeEventListener("pointermove", onPointerMove);
-      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("resize", updateSizingWrapper);
+      cleanupInteractions();
+      cleanupResize();
       if (mount && renderer.domElement.parentElement === mount) {
         mount.removeChild(renderer.domElement);
       }

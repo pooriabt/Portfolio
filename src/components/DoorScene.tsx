@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
@@ -82,22 +83,7 @@ function updatePerspectiveDistortion(
     );
   }
 
-  if (!mesh.geometry.boundingBox) {
-    mesh.geometry.computeBoundingBox();
-  }
-  const bbox = mesh.geometry.boundingBox!;
-  const height = bbox.max.y - bbox.min.y;
-  const centerY = (bbox.max.y + bbox.min.y) / 2;
-
-  for (let i = 0; i < currentPositions.count; i++) {
-    const y = currentPositions.getY(i);
-    const normalizedY = height > 0 ? (y - centerY) / (height / 2) : 0;
-    const scaleX = 1 + perspective * normalizedY;
-    const x = currentPositions.getX(i);
-    currentPositions.setX(i, x * scaleX);
-  }
-  currentPositions.needsUpdate = true;
-  mesh.geometry.computeBoundingBox();
+  applyPerspectiveDistortion(mesh.geometry, perspective);
 }
 
 function updateMaterialProperties(
@@ -130,14 +116,12 @@ function createGeometryConfigHelper(
       : (controls as EnglishTextControls).size,
     depth: controls.depth,
     curveSegments: controls.curveSegments,
+    bevelEnabled: controls.bevelEnabled,
   };
   if (controls.bevelEnabled) {
-    config.bevelEnabled = true;
     config.bevelThickness = controls.bevelThickness;
     config.bevelSize = controls.bevelSize;
     config.bevelSegments = controls.bevelSegments;
-  } else {
-    config.bevelEnabled = false;
   }
   return config;
 }
@@ -424,8 +408,29 @@ export default function DoorScene({
 
   return (
     <>
+      <nav
+        aria-label="Main navigation"
+        className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-4 focus-within:left-4 focus-within:z-[400] focus-within:flex focus-within:gap-3 focus-within:rounded-lg focus-within:bg-black/90 focus-within:p-3 focus-within:text-sm focus-within:text-white"
+      >
+        <Link href="/design-works" className="underline hover:text-white/80">
+          Design Works
+        </Link>
+        <Link href="/development" className="underline hover:text-white/80">
+          Development
+        </Link>
+        <Link href="/about" className="underline hover:text-white/80">
+          About
+        </Link>
+        <Link href="/resume" className="underline hover:text-white/80">
+          Resume
+        </Link>
+        <Link href="/contacts" className="underline hover:text-white/80">
+          Contacts
+        </Link>
+      </nav>
       <div
         ref={mountRef}
+        aria-hidden="true"
         style={{
           width: "100%",
           height: containerHeight,
