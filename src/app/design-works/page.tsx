@@ -23,9 +23,12 @@ const DESIGN_CATEGORIES = [
 
 export default function DesignWorksPage() {
   return (
-    <main className="min-h-screen bg-black text-white px-6 pb-20">
+    <main className="min-h-screen bg-[#050507] text-white px-6 pb-20">
       <WavyNavHeader />
-      <div className="max-w-4xl mx-auto pt-32">
+      <div className="max-w-4xl mx-auto pt-28 md:pt-32">
+        <p className="text-xs font-mono uppercase tracking-[0.25em] text-[#e6d5b8]/70 mb-3">
+          A / Architecture &amp; Form
+        </p>
         <h1 className="text-4xl font-semibold tracking-tight mb-4">
           Design Works
         </h1>
@@ -38,7 +41,7 @@ export default function DesignWorksPage() {
           {DESIGN_CATEGORIES.map((item) => (
             <section
               key={item.title}
-              className="rounded-xl border border-white/10 bg-white/5 p-6 flex flex-col justify-between gap-4"
+              className="editorial-card rounded-xl p-6 flex flex-col justify-between gap-4"
             >
               <div>
                 <p className="text-xs uppercase tracking-widest text-white/50 mb-2">

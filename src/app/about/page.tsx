@@ -5,6 +5,9 @@ export default function AboutPage() {
     <main className="min-h-screen flex flex-col justify-center gap-6 bg-black text-white px-6">
       <WavyNavHeader />
       <div className="mt-20 ml-27 text-justify">
+        <p className="text-xs font-mono uppercase tracking-[0.25em] text-[#e6d5b8]/70 mb-3">
+          01 / Story
+        </p>
         <h1 className="text-4xl font-semibold mb-6">Personal Life</h1>
         <div className="max-w-3xl space-y-4 text-sm text-white/70 leading-relaxed">
           <p>

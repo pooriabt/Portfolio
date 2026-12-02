@@ -1015,6 +1015,9 @@ export default function ContactsPage() {
         {/* Left side - Description - Vertically centered on desktop */}
         <div className="relative w-full flex items-start justify-center px-6 md:px-0 md:absolute md:left-0 md:top-0 md:h-full md:w-1/2 md:flex md:items-center md:justify-start md:pl-[6%] lg:pl-[9.5%] pt-10 md:pt-16">
           <div className="max-w-xl text-center md:text-left">
+            <p className="text-xs font-mono uppercase tracking-[0.25em] text-[#38e8ff]/70 mb-3">
+              02 / Direct Channels
+            </p>
             <h1 className="text-3xl md:text-4xl lg:text-7xl font-bold mb-5 bg-gradient-to-r from-[#ff00ff] via-[#00ffff] to-[#ff00ff] bg-clip-text text-transparent m-0">
               Let&apos;s Connect
             </h1>

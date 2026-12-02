@@ -17,10 +17,13 @@ const SKILLS = [
 
 export default function ResumePage() {
   return (
-    <main className="min-h-screen bg-black text-white px-6 pb-20">
+    <main className="min-h-screen bg-[#050507] text-white px-6 pb-20">
       <WavyNavHeader />
-      <div className="max-w-3xl mx-auto pt-32 space-y-12">
+      <div className="max-w-3xl mx-auto pt-28 md:pt-32 space-y-12">
         <header>
+          <p className="text-xs font-mono uppercase tracking-[0.25em] text-[#e6d5b8]/70 mb-3">
+            03 / Curriculum Vitae
+          </p>
           <h1 className="text-4xl font-semibold tracking-tight mb-3">Resume</h1>
           <p className="text-base text-white/70">
             Pouria Tavakoli — Designer &amp; Software Developer bridging
@@ -36,7 +39,7 @@ export default function ResumePage() {
             {SKILLS.map((group) => (
               <div
                 key={group.category}
-                className="rounded-xl border border-white/10 bg-white/5 p-4"
+                className="editorial-card rounded-xl p-4"
               >
                 <h3 className="text-sm font-medium text-white mb-1">
                   {group.category}
