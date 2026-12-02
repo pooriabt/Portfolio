@@ -8,7 +8,7 @@ export default function ResumePage() {
         <h1 className="text-4xl font-semibold mb-4">Resume</h1>
         <p className="max-w-2xl text-lg text-white/70">
           Professional experience, skills, and downloadable CV will be showcased
-          here, matching the "resume" wavy link from the hero experience.
+          here, matching the &ldquo;resume&rdquo; wavy link from the hero experience.
         </p>
       </div>
     </main>

@@ -80,4 +80,3 @@ export function drawBlobDebugOverlay(
   ctx.fill();
   ctx.restore();
 }
-

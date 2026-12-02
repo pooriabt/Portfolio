@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MutableRefObject } from "react";
+import type { ThreeFont } from "@/types/threeScene";
 import { setPortalHoleRadius } from "../components/portalMath";
 import { projectObjectToScreenUv } from "../components/portalMath";
 import {
@@ -86,7 +87,7 @@ export type UpdateSizingParams = {
   };
   wavyTexts: THREE.Mesh[];
   columnTexts: THREE.Mesh[];
-  columnTextFont: any;
+  columnTextFont: ThreeFont | null;
   baseTextSize: number;
   baseTextPositions: Array<{ x: number; y: number; z: number }>;
   leftColumnText: string;

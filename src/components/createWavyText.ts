@@ -1,11 +1,11 @@
 // src/components/createWavyText.ts
 import * as THREE from "three";
-import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+import type { ShaderUniformMap, ThreeFont } from "@/types/threeScene";
 
 type WavyTextOptions = {
   text: string;
-  font: any;
+  font: ThreeFont;
   position: { x: number; y: number; z: number };
   size?: number;
   color?: string;
@@ -210,7 +210,7 @@ export function createWavyText(options: WavyTextOptions): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: uniforms as any,
+    uniforms: uniforms as ShaderUniformMap,
     transparent: true,
     side: THREE.DoubleSide,
     depthTest: true,

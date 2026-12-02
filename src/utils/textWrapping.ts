@@ -1,3 +1,4 @@
+import type { ThreeFont } from "@/types/threeScene";
 import * as THREE from "three";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -12,7 +13,7 @@ import {
  */
 export function wrapTextToFitWidth(
   text: string,
-  font: any,
+  font: ThreeFont,
   baseSize: number,
   maxWidth: number
 ): string {
@@ -66,7 +67,7 @@ export function wrapTextToFitWidth(
  */
 export function createJustifiedTextGeometry(
   text: string,
-  font: any,
+  font: ThreeFont,
   baseSize: number,
   maxWidth: number,
   lineHeight: number,

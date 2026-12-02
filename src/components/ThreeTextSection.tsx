@@ -225,8 +225,13 @@ export default function ThreeTextSection({
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
       // dispose troika object properly
-      if (farsiObj3D && (farsiObj3D as any).dispose)
-        (farsiObj3D as any).dispose();
+      if (
+        farsiObj3D &&
+        "dispose" in farsiObj3D &&
+        typeof farsiObj3D.dispose === "function"
+      ) {
+        farsiObj3D.dispose();
+      }
       if (englishMesh) {
         englishMesh.geometry.dispose();
         if (Array.isArray(englishMesh.material)) {

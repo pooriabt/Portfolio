@@ -4,10 +4,15 @@ import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import { gsap } from "gsap";
 import { createWavyText } from "../components/createWavyText";
+import type {
+  CreateGeometryConfigHelper,
+  CreateTextMaterialHelper,
+  EnglishTextControls,
+  FarsiTextControls,
+  RtlTextPlugin,
+  ThreeFont,
+} from "@/types/threeScene";
 
-type Portal = ReturnType<
-  typeof import("../components/createPortalEllipse").createPortalEllipse
->;
 type Spiral = ReturnType<
   typeof import("../components/SpiralBackground").createSpiralBackground
 >;
@@ -22,7 +27,7 @@ export type LoadWavyTextsParams = {
   sceneRoot: THREE.Group;
   wavyTexts: THREE.Mesh[];
   columnTexts: THREE.Mesh[];
-  onFontLoaded: (font: any) => void;
+  onFontLoaded: (font: ThreeFont) => void;
 };
 
 export function loadWavyTexts(params: LoadWavyTextsParams): Promise<void> {
@@ -242,20 +247,16 @@ export function loadWavyTexts(params: LoadWavyTextsParams): Promise<void> {
 export type LoadEnglishParams = {
   englishFontJsonPath: string;
   englishText: string;
-  textControls: any;
-  fontRef: React.MutableRefObject<any>;
+  textControls: EnglishTextControls;
+  fontRef: React.MutableRefObject<ThreeFont | null>;
   textGroupRef: React.MutableRefObject<THREE.Group | null>;
   originalGeometryRef: React.MutableRefObject<THREE.BufferGeometry | null>;
   applyPerspectiveDistortion: (
     geometry: THREE.BufferGeometry,
     perspective: number
   ) => void;
-  createGeometryConfigHelper: (
-    controls: any,
-    font: any,
-    isFarsi?: boolean
-  ) => any;
-  createTextMaterialHelper: (controls: any) => THREE.MeshStandardMaterial;
+  createGeometryConfigHelper: CreateGeometryConfigHelper;
+  createTextMaterialHelper: CreateTextMaterialHelper;
   textGroup: THREE.Group;
   englishMeshRef: React.MutableRefObject<THREE.Mesh | null>;
 };
@@ -325,21 +326,17 @@ export function loadEnglish(params: LoadEnglishParams): Promise<void> {
 export type LoadFarsiParams = {
   farsiFontPath: string;
   farsiText: string;
-  farsiTextControls: any;
-  farsiFontRef: React.MutableRefObject<any>;
+  farsiTextControls: FarsiTextControls;
+  farsiFontRef: React.MutableRefObject<ThreeFont | null>;
   farsiOriginalGeometryRef: React.MutableRefObject<THREE.BufferGeometry | null>;
-  rtlTextPluginRef: React.MutableRefObject<any>;
+  rtlTextPluginRef: React.MutableRefObject<RtlTextPlugin | null>;
   applyPerspectiveDistortion: (
     geometry: THREE.BufferGeometry,
     perspective: number
   ) => void;
-  createGeometryConfigHelper: (
-    controls: any,
-    font: any,
-    isFarsi?: boolean
-  ) => any;
-  createTextMaterialHelper: (controls: any) => THREE.MeshStandardMaterial;
-  farsifyText: (text: string, rtlPlugin: any) => Promise<string>;
+  createGeometryConfigHelper: CreateGeometryConfigHelper;
+  createTextMaterialHelper: CreateTextMaterialHelper;
+  farsifyText: (text: string, rtlPlugin: RtlTextPlugin | null) => Promise<string>;
   textGroup: THREE.Group;
   farsiMeshRef: React.MutableRefObject<THREE.Mesh | null>;
 };
@@ -364,21 +361,29 @@ export function loadFarsi(params: LoadFarsiParams): Promise<void> {
     if (!rtlTextPluginRef.current) {
       try {
         const rtlTextPluginModule = await import("@mapbox/mapbox-gl-rtl-text");
-        let pluginPromise: Promise<any>;
+        let pluginPromise: Promise<RtlTextPlugin>;
 
         if (rtlTextPluginModule.default) {
           const defaultExport = rtlTextPluginModule.default;
           if (typeof defaultExport === "function") {
-            pluginPromise = (defaultExport as () => Promise<any>)();
+            pluginPromise = defaultExport().then(
+              (plugin) => plugin as RtlTextPlugin
+            );
           } else if (defaultExport instanceof Promise) {
-            pluginPromise = defaultExport;
+            pluginPromise = defaultExport.then(
+              (plugin) => plugin as RtlTextPlugin
+            );
           } else {
-            pluginPromise = Promise.resolve(defaultExport);
+            pluginPromise = Promise.resolve(defaultExport as RtlTextPlugin);
           }
         } else if (typeof rtlTextPluginModule === "function") {
-          pluginPromise = (rtlTextPluginModule as any)();
+          pluginPromise = rtlTextPluginModule().then(
+            (plugin) => plugin as RtlTextPlugin
+          );
         } else {
-          pluginPromise = Promise.resolve(rtlTextPluginModule);
+          pluginPromise = Promise.resolve(
+            rtlTextPluginModule as RtlTextPlugin
+          );
         }
 
         rtlTextPluginRef.current = await pluginPromise;

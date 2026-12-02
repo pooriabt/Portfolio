@@ -2,24 +2,22 @@ import { MutableRefObject, RefObject, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { gsap } from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
-import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type {
+  CreateGeometryConfigHelper,
+  CreateTextMaterialHelper,
+  EnglishTextControls,
+  FarsiTextControls,
+  RtlTextPlugin,
+  SpiralMaterialUniforms,
+  ThreeFont,
+} from "@/types/threeScene";
 import { createArchDoorCanvas } from "./archdoorCanvas";
 import imgA from "../assets/perse.png";
 import imgB from "../assets/ring.png";
 import imgC from "../assets/arch-tools.png";
 import { createSpiralBackground } from "./SpiralBackground";
 import { createPortalEllipse } from "./createPortalEllipse";
-import { projectObjectToScreenUv, setPortalHoleRadius } from "./portalMath";
-import { createWavyText } from "./createWavyText";
-import {
-  createTextGeometry,
-  getGeometryWidth,
-  calculateWordWidth,
-} from "../utils/textGeometryHelpers";
-import { getFrustumEdgesAtDepth, getOffScreenPositions } from "./portalMath";
-import { updateSpiralCenters } from "../utils/animationLoop";
+import { projectObjectToScreenUv } from "./portalMath";
 import {
   wrapTextToFitWidth,
   createJustifiedTextGeometry,
@@ -34,9 +32,6 @@ import {
 import {
   updateSizing,
   UpdateSizingParams,
-  MIDDLE_COLUMN_EXTRA,
-  MOBILE_GAP_RATIO,
-  MOBILE_HEIGHT_RATIO,
 } from "../utils/sizingCalculations";
 import { createScrollTrigger } from "../hooks/useScrollAnimations";
 import { loadWavyTexts, loadEnglish, loadFarsi } from "../utils/textLoaders";
@@ -55,16 +50,16 @@ type DoorSceneSetupParams = {
   farsiText: string;
   englishFontJsonPath: string;
   farsiFontPath: string;
-  textControls: any;
-  farsiTextControls: any;
+  textControls: EnglishTextControls;
+  farsiTextControls: FarsiTextControls;
   englishMeshRef: MeshRef;
   originalGeometryRef: GeometryRef;
-  fontRef: GenericRef<any>;
+  fontRef: GenericRef<ThreeFont>;
   textGroupRef: MutableRefObject<THREE.Group | null>;
   farsiMeshRef: MeshRef;
   farsiOriginalGeometryRef: GeometryRef;
-  farsiFontRef: GenericRef<any>;
-  rtlTextPluginRef: GenericRef<any>;
+  farsiFontRef: GenericRef<ThreeFont>;
+  rtlTextPluginRef: GenericRef<RtlTextPlugin>;
   applyPerspectiveDistortion: (
     geometry: THREE.BufferGeometry,
     perspective: number
@@ -74,13 +69,9 @@ type DoorSceneSetupParams = {
     originalGeom: THREE.BufferGeometry | null,
     perspective: number
   ) => void;
-  createGeometryConfigHelper: (
-    controls: any,
-    font: any,
-    isFarsi?: boolean
-  ) => any;
-  createTextMaterialHelper: (controls: any) => THREE.MeshStandardMaterial;
-  farsifyText: (text: string, rtlPlugin: any) => Promise<string>;
+  createGeometryConfigHelper: CreateGeometryConfigHelper;
+  createTextMaterialHelper: CreateTextMaterialHelper;
+  farsifyText: (text: string, rtlPlugin: RtlTextPlugin | null) => Promise<string>;
   onPortalTransition?: (url: string) => void;
 };
 
@@ -258,7 +249,7 @@ export function useDoorSceneSetup({
       // Initial hole radius will be set to 0 after first resize
       // Initialize spiral gradient/scroll fade uniforms
       if (spiral.material?.uniforms) {
-        const su = spiral.material.uniforms as any;
+        const su = spiral.material.uniforms as SpiralMaterialUniforms;
         if (su.uScrollFade) su.uScrollFade.value = 1.0;
         if (su.uGradientStartFromTop) su.uGradientStartFromTop.value = 0.75; // start at 3/4 from top
         if (su.uGradientStrength) su.uGradientStrength.value = 0.9;
@@ -280,7 +271,7 @@ export function useDoorSceneSetup({
       "Development\nPython and JavaScript–based solutions integrating machine learning, image processing, and frameworks including React, React Native, and Next.js.";
 
     // Store font for text wrapping in updateSizing
-    let columnTextFont: any = null;
+    let columnTextFont: ThreeFont | null = null;
     // Base values for full-screen (will be used in updateSizing)
     const baseTextSize = 0.5; // Full-screen text size
     const baseTextPositions = [

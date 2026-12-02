@@ -1,3 +1,4 @@
+import type { ThreeFont } from "@/types/threeScene";
 import * as THREE from "three";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 
@@ -6,7 +7,7 @@ import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
  */
 export function createTextGeometry(
   text: string,
-  font: any,
+  font: ThreeFont,
   size: number
 ): THREE.BufferGeometry | null {
   if (!font || !text.trim()) return null;
@@ -46,7 +47,7 @@ export function getGeometryWidth(geom: THREE.BufferGeometry | null): number {
  */
 export function calculateWordWidth(
   word: string,
-  font: any,
+  font: ThreeFont,
   size: number
 ): number {
   const geom = createTextGeometry(word, font, size);

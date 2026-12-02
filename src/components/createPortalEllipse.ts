@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { createDigitalRainShader } from "./createDigitalRainShader";
 import { glsl, hashFns, hsv2rgbFn, brushHelpers, smoothNoiseFn } from "./glsl";
+import type { ShaderUniformMap } from "@/types/threeScene";
 
 /**
  * Creates a portal ellipse with shader-based effects
@@ -337,7 +338,7 @@ export function createPortalEllipse(params: {
   const mat = new THREE.ShaderMaterial({
     vertexShader: vertex,
     fragmentShader: fragment,
-    uniforms: uniforms as any,
+    uniforms: uniforms as ShaderUniformMap,
     transparent: true,
     depthWrite: false,
     depthTest: false, // Disable depth test to prevent clipping
@@ -365,7 +366,9 @@ export function createPortalEllipse(params: {
     brushOuterRadius,
     segments
   );
-  const brushUniforms = THREE.UniformsUtils.clone(mat.uniforms as any);
+  const brushUniforms = THREE.UniformsUtils.clone(
+    mat.uniforms as ShaderUniformMap
+  );
   const sharedUniformKeys = [
     "uTime",
     "uTimeMultiplier",

@@ -205,18 +205,6 @@ export function createAnimationLoop(params: AnimationLoopParams): () => void {
           rightTextSize.x > 0 && rightTextSize.y > 0 ? rightTextSize : null
         );
       }
-
-      if (spiral.material?.uniforms) {
-        const uniforms = spiral.material.uniforms;
-        if (uniforms.uSideTextLeftTopAngle)
-          uniforms.uSideTextLeftTopAngle.value;
-        if (uniforms.uSideTextLeftBottomAngle)
-          uniforms.uSideTextLeftBottomAngle.value;
-        if (uniforms.uSideTextRightTopAngle)
-          uniforms.uSideTextRightTopAngle.value;
-        if (uniforms.uSideTextRightBottomAngle)
-          uniforms.uSideTextRightBottomAngle.value;
-      }
     }
 
     syncSpiralUniforms(wavyTexts, spiral, elapsed, false);

@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import * as React from "react";
-import { gsap } from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
 import { getOffScreenPositions } from "../components/portalMath";
+import type {
+  EnglishTextControls,
+  FarsiTextControls,
+  SpiralMaterialUniforms,
+} from "@/types/threeScene";
 
 type Portal = ReturnType<
   typeof import("../components/createPortalEllipse").createPortalEllipse
@@ -16,8 +20,8 @@ export type ScrollAnimationParams = {
   textGroupRef: React.MutableRefObject<THREE.Group | null>;
   english: THREE.Mesh | null;
   farsi: THREE.Mesh | null;
-  textControls: any;
-  farsiTextControls: any;
+  textControls: EnglishTextControls;
+  farsiTextControls: FarsiTextControls;
   leftPortalGroup: THREE.Group;
   rightPortalGroup: THREE.Group;
   spiral: Spiral | null;
@@ -45,7 +49,6 @@ export function createScrollTrigger(
     english,
     farsi,
     textControls,
-    farsiTextControls,
     leftPortalGroup,
     rightPortalGroup,
     spiral,
@@ -74,19 +77,18 @@ export function createScrollTrigger(
     }
     leftPortalGroup.scale.setScalar(0);
     rightPortalGroup.scale.setScalar(0);
-    if (spiral?.material?.uniforms) {
-      const spiralHole = spiral.material.uniforms.uHoleRadius
-        ?.value as THREE.Vector2;
-      const spiralOuter = spiral.material.uniforms.uHoleRadiusOuter
-        ?.value as THREE.Vector2;
-      if (spiralHole && spiralOuter) {
-        spiralHole.set(0, 0);
-        spiralOuter.set(0, 0);
+      if (spiral?.material?.uniforms) {
+        const spiralUniforms = spiral.material.uniforms as SpiralMaterialUniforms;
+        const spiralHole = spiralUniforms.uHoleRadius?.value as THREE.Vector2;
+        const spiralOuter = spiralUniforms.uHoleRadiusOuter?.value as THREE.Vector2;
+        if (spiralHole && spiralOuter) {
+          spiralHole.set(0, 0);
+          spiralOuter.set(0, 0);
+        }
+        if (spiralUniforms.uScrollFade) {
+          spiralUniforms.uScrollFade.value = 1.0;
+        }
       }
-      if ((spiral.material.uniforms as any).uScrollFade) {
-        (spiral.material.uniforms as any).uScrollFade.value = 1.0;
-      }
-    }
     if (columnTexts.length >= 2) {
       const leftTextMesh = columnTexts[0];
       const rightTextMesh = columnTexts[1];
@@ -129,7 +131,7 @@ export function createScrollTrigger(
       }
 
       if (spiral?.material?.uniforms) {
-        const su = spiral.material.uniforms as any;
+        const su = spiral.material.uniforms as SpiralMaterialUniforms;
         if (su.uScrollFade) {
           const startFade = 0.0;
           const endFade = 0.1;

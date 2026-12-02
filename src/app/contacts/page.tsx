@@ -1016,7 +1016,7 @@ export default function ContactsPage() {
         <div className="relative w-full flex items-start justify-center px-6 md:px-0 md:absolute md:left-0 md:top-0 md:h-full md:w-1/2 md:flex md:items-center md:justify-start md:pl-[6%] lg:pl-[9.5%] pt-10 md:pt-16">
           <div className="max-w-xl text-center md:text-left">
             <h1 className="text-3xl md:text-4xl lg:text-7xl font-bold mb-5 bg-gradient-to-r from-[#ff00ff] via-[#00ffff] to-[#ff00ff] bg-clip-text text-transparent m-0">
-              Let's Connect
+              Let&apos;s Connect
             </h1>
             <div className="space-y-4 text-white/70 text-base md:text-lg leading-relaxed m-0 p-0">
               <p className="m-0 p-0" style={{ textIndent: 0 }}>

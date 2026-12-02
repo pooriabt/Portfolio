@@ -3,6 +3,7 @@ import * as THREE from "three";
 import gsap from "gsap";
 import { projectObjectToScreenUv, setPortalHoleRadius } from "./portalMath";
 import { spiralBackgroundFragmentShader } from "../shaders/spiralBackground.frag";
+import type { ShaderUniformMap } from "@/types/threeScene";
 
 /**
  * createSpiralBackground(scene, camera, renderer, leftObj, rightObj)
@@ -116,7 +117,7 @@ export function createSpiralBackground(
   const mat = new THREE.ShaderMaterial({
     vertexShader: vertex,
     fragmentShader: fragment,
-    uniforms: uniforms as any,
+    uniforms: uniforms as ShaderUniformMap,
     transparent: true,
     depthWrite: false,
     depthTest: false,
@@ -220,7 +221,7 @@ export function createSpiralBackground(
   function createThickLine(
     start: THREE.Vector3,
     end: THREE.Vector3,
-    thickness: number = 0.05
+    _thickness: number = 0.05
   ): THREE.Line {
     const geometry = new THREE.BufferGeometry().setFromPoints([start, end]);
     const line = new THREE.Line(geometry, edgeLineMaterial);
@@ -654,7 +655,7 @@ export function createSpiralBackground(
   }
 
   // Arrow animation state
-  let pageLoadTime = Date.now();
+  const pageLoadTime = Date.now();
   let lastScrollTime = Date.now();
   let arrowRestartTween: gsap.core.Tween | null = null;
   let arrowVisibilityTween: gsap.core.Tween | null = null;

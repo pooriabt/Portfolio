@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import { gsap } from "gsap";
+import type { ShaderUniformMap } from "@/types/threeScene";
 
 type NavItem = {
   label: string;
@@ -199,7 +200,7 @@ export default function WavyNavHeader() {
         const material = new THREE.ShaderMaterial({
           vertexShader,
           fragmentShader,
-          uniforms: uniforms as any,
+          uniforms: uniforms as ShaderUniformMap,
           transparent: true,
           side: THREE.DoubleSide,
           depthTest: true,

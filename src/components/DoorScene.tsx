@@ -5,6 +5,14 @@ import { gsap } from "gsap";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 
 import { useDoorSceneSetup } from "./useDoorSceneSetup";
+import type {
+  EnglishTextControls,
+  FarsiTextControls,
+  RtlTextPlugin,
+  TextControlsUnion,
+  TextGeometryConfig,
+  ThreeFont,
+} from "@/types/threeScene";
 
 type DoorSceneProps = {
   englishText?: string;
@@ -39,7 +47,10 @@ function applyPerspectiveDistortion(
   geometry.computeBoundingBox();
 }
 
-async function farsifyText(text: string, rtlPlugin: any): Promise<string> {
+async function farsifyText(
+  text: string,
+  rtlPlugin: RtlTextPlugin | null
+): Promise<string> {
   if (!rtlPlugin || !text) return text;
 
   try {
@@ -91,7 +102,7 @@ function updatePerspectiveDistortion(
 
 function updateMaterialProperties(
   material: THREE.MeshStandardMaterial,
-  controls: any
+  controls: TextControlsUnion
 ) {
   material.color.set(controls.color);
   material.opacity = controls.opacity;
@@ -108,13 +119,15 @@ function updateMaterialProperties(
 }
 
 function createGeometryConfigHelper(
-  controls: any,
-  font: any,
+  controls: TextControlsUnion,
+  font: ThreeFont,
   isFarsi: boolean = false
-) {
-  const config: any = {
+): TextGeometryConfig {
+  const config: TextGeometryConfig = {
     font,
-    size: isFarsi ? controls.fontSize : controls.size,
+    size: isFarsi
+      ? (controls as FarsiTextControls).fontSize
+      : (controls as EnglishTextControls).size,
     depth: controls.depth,
     curveSegments: controls.curveSegments,
   };
@@ -129,7 +142,7 @@ function createGeometryConfigHelper(
   return config;
 }
 
-function createTextMaterialHelper(controls: any) {
+function createTextMaterialHelper(controls: TextControlsUnion) {
   return new THREE.MeshStandardMaterial({
     color: controls.color,
     emissive: controls.emissiveEnabled ? controls.color : 0x000000,
@@ -147,7 +160,7 @@ function createTextMaterialHelper(controls: any) {
   });
 }
 
-const ENGLISH_TEXT_CONFIG = Object.freeze({
+const ENGLISH_TEXT_CONFIG: EnglishTextControls = Object.freeze({
   size: 0.25,
   depth: 0.07,
   curveSegments: 36,
@@ -170,7 +183,7 @@ const ENGLISH_TEXT_CONFIG = Object.freeze({
   emissiveIntensity: 0.2,
 });
 
-const FARSI_TEXT_CONFIG = Object.freeze({
+const FARSI_TEXT_CONFIG: FarsiTextControls = Object.freeze({
   fontSize: 0.25,
   depth: 0.08,
   curveSegments: 36,
@@ -205,12 +218,12 @@ export default function DoorScene({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const englishMeshRef = useRef<THREE.Mesh | null>(null);
   const originalGeometryRef = useRef<THREE.BufferGeometry | null>(null);
-  const fontRef = useRef<any>(null);
+  const fontRef = useRef<ThreeFont | null>(null);
   const textGroupRef = useRef<THREE.Group | null>(null);
   const farsiMeshRef = useRef<THREE.Mesh | null>(null);
   const farsiOriginalGeometryRef = useRef<THREE.BufferGeometry | null>(null);
-  const farsiFontRef = useRef<any>(null);
-  const rtlTextPluginRef = useRef<any>(null);
+  const farsiFontRef = useRef<ThreeFont | null>(null);
+  const rtlTextPluginRef = useRef<RtlTextPlugin | null>(null);
   const textControls = ENGLISH_TEXT_CONFIG;
   const farsiTextControls = FARSI_TEXT_CONFIG;
   const [transitionActive, setTransitionActive] = useState(false);
@@ -267,7 +280,6 @@ export default function DoorScene({
 
     if (!mesh || !font || !textGroup || !englishText) return;
 
-    const controls = textControls as any;
     textGroup.remove(mesh);
     mesh.geometry.dispose();
     if (Array.isArray(mesh.material)) {
@@ -276,18 +288,26 @@ export default function DoorScene({
       mesh.material.dispose();
     }
 
-    const geomConfig = createGeometryConfigHelper(controls, font, false);
+    const geomConfig = createGeometryConfigHelper(textControls, font, false);
     const geom = new TextGeometry(englishText, geomConfig);
     geom.computeBoundingBox();
     geom.center();
 
     originalGeometryRef.current = geom.clone();
-    applyPerspectiveDistortion(geom, controls.verticalPerspective);
+    applyPerspectiveDistortion(geom, textControls.verticalPerspective);
 
-    const mat = createTextMaterialHelper(controls);
+    const mat = createTextMaterialHelper(textControls);
     const newMesh = new THREE.Mesh(geom, mat);
-    newMesh.position.set(controls.posX, controls.posY, controls.posZ);
-    newMesh.rotation.set(controls.rotX, controls.rotY, controls.rotZ);
+    newMesh.position.set(
+      textControls.posX,
+      textControls.posY,
+      textControls.posZ
+    );
+    newMesh.rotation.set(
+      textControls.rotX,
+      textControls.rotY,
+      textControls.rotZ
+    );
     newMesh.renderOrder = 199;
     newMesh.frustumCulled = false;
 
@@ -304,19 +324,25 @@ export default function DoorScene({
   useEffect(() => {
     const mesh = englishMeshRef.current;
     if (!mesh) return;
-
-    const controls = textControls as any;
-    mesh.position.set(controls.posX, controls.posY, controls.posZ);
-    mesh.rotation.set(controls.rotX, controls.rotY, controls.rotZ);
+    mesh.position.set(
+      textControls.posX,
+      textControls.posY,
+      textControls.posZ
+    );
+    mesh.rotation.set(
+      textControls.rotX,
+      textControls.rotY,
+      textControls.rotZ
+    );
 
     updatePerspectiveDistortion(
       mesh,
       originalGeometryRef.current,
-      controls.verticalPerspective
+      textControls.verticalPerspective
     );
 
     if (mesh.material instanceof THREE.MeshStandardMaterial) {
-      updateMaterialProperties(mesh.material, controls);
+      updateMaterialProperties(mesh.material, textControls);
     }
   }, [englishText]);
 
@@ -328,7 +354,6 @@ export default function DoorScene({
     if (!mesh || !font || !textGroup || !farsiText || !rtlTextPluginRef.current)
       return;
 
-    const controls = farsiTextControls as any;
     textGroup.remove(mesh);
     mesh.geometry.dispose();
     if (Array.isArray(mesh.material)) {
@@ -338,18 +363,26 @@ export default function DoorScene({
     }
 
     const shapedText = await farsifyText(farsiText, rtlTextPluginRef.current);
-    const geomConfig = createGeometryConfigHelper(controls, font, true);
+    const geomConfig = createGeometryConfigHelper(farsiTextControls, font, true);
     const geom = new TextGeometry(shapedText, geomConfig);
     geom.computeBoundingBox();
     geom.center();
 
     farsiOriginalGeometryRef.current = geom.clone();
-    applyPerspectiveDistortion(geom, controls.verticalPerspective);
+    applyPerspectiveDistortion(geom, farsiTextControls.verticalPerspective);
 
-    const mat = createTextMaterialHelper(controls);
+    const mat = createTextMaterialHelper(farsiTextControls);
     const newMesh = new THREE.Mesh(geom, mat);
-    newMesh.position.set(controls.posX, controls.posY, controls.posZ);
-    newMesh.rotation.set(controls.rotX, controls.rotY, controls.rotZ);
+    newMesh.position.set(
+      farsiTextControls.posX,
+      farsiTextControls.posY,
+      farsiTextControls.posZ
+    );
+    newMesh.rotation.set(
+      farsiTextControls.rotX,
+      farsiTextControls.rotY,
+      farsiTextControls.rotZ
+    );
     newMesh.renderOrder = 200;
     newMesh.frustumCulled = false;
 
@@ -367,18 +400,25 @@ export default function DoorScene({
     const mesh = farsiMeshRef.current;
     if (!mesh) return;
 
-    const controls = farsiTextControls as any;
-    mesh.position.set(controls.posX, controls.posY, controls.posZ);
-    mesh.rotation.set(controls.rotX, controls.rotY, controls.rotZ);
+    mesh.position.set(
+      farsiTextControls.posX,
+      farsiTextControls.posY,
+      farsiTextControls.posZ
+    );
+    mesh.rotation.set(
+      farsiTextControls.rotX,
+      farsiTextControls.rotY,
+      farsiTextControls.rotZ
+    );
 
     updatePerspectiveDistortion(
       mesh,
       farsiOriginalGeometryRef.current,
-      controls.verticalPerspective
+      farsiTextControls.verticalPerspective
     );
 
     if (mesh.material instanceof THREE.MeshStandardMaterial) {
-      updateMaterialProperties(mesh.material, controls);
+      updateMaterialProperties(mesh.material, farsiTextControls);
     }
   }, [farsiText]);
 
